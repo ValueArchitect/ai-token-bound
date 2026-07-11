@@ -3,193 +3,426 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Token Bound // Cost Predictor</title>
+    <title>AI Token Bound // Multi-Agent Telemetry Simulator</title>
     <style>
         :root {
-            --bg: #0d1117;
-            --surface: #161b22;
-            --border: #30363d;
-            --text: #c9d1d9;
-            --accent: #58a6ff;
-            --savings: #238636;
+            --bg: #0b0e14;
+            --surface: #121620;
+            --panel-header: #1a202c;
+            --border: #262f41;
+            --text-main: #e2e8f0;
+            --text-muted: #64748b;
+            --accent-blue: #38bdf8;
+            --accent-green: #4ade80;
+            --accent-red: #f87171;
+            --accent-amber: #fbbf24;
+            --terminal-bg: #05070a;
         }
+
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             background-color: var(--bg);
-            color: var(--text);
+            color: var(--text-main);
             margin: 0;
-            padding: 40px 20px;
-            display: flex;
-            justify-content: center;
+            padding: 30px;
+            font-size: 14px;
+            line-height: 1.5;
         }
-        .container {
-            max-width: 800px;
-            width: 100%;
+
+        header {
+            margin-bottom: 25px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 15px;
         }
+
         h1 {
             font-size: 24px;
-            border-bottom: 1px solid var(--border);
-            padding-bottom: 10px;
+            font-weight: 700;
+            margin: 0 0 5px 0;
             letter-spacing: -0.5px;
         }
+
         .subtitle {
-            color: #8b949e;
-            margin-top: -5px;
-            margin-bottom: 30px;
+            color: var(--text-muted);
             font-size: 14px;
         }
-        .grid {
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 25px;
+            align-items: start;
+        }
+
+        .panel {
+            background-color: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+
+        .panel-header {
+            background-color: var(--panel-header);
+            padding: 12px 16px;
+            font-weight: 600;
+            border-bottom: 1px solid var(--border);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--accent-blue);
+        }
+
+        .panel-body {
+            padding: 20px;
+        }
+
+        .control-group {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+
+        .label-desc {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: -2px;
+            margin-bottom: 4px;
+        }
+
+        input[type="number"], select {
+            width: 100%;
+            padding: 8px 12px;
+            background-color: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-main);
+            box-sizing: border-box;
+            font-size: 13px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--accent-blue);
+            margin-top: 5px;
+        }
+
+        .range-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .range-val {
+            font-weight: 600;
+            color: var(--accent-blue);
+            font-size: 13px;
+        }
+
+        .btn-run {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--accent-blue);
+            color: #000;
+            border: none;
+            border-radius: 6px;
+            font-weight: 700;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            transition: opacity 0.2s;
+        }
+
+        .btn-run:hover { opacity: 0.9; }
+
+        /* Telemetry View Layout */
+        .telemetry-layout {
+            display: grid;
+            grid-template-rows: auto auto auto;
+            gap: 25px;
+        }
+
+        /* Comparative Summary Block */
+        .scenarios-container {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 20px;
         }
-        .panel {
-            background: var(--surface);
+
+        .scenario-card {
+            background-color: var(--panel-header);
             border: 1px solid var(--border);
             border-radius: 6px;
-            padding: 24px;
+            padding: 16px;
         }
-        .form-group {
-            margin-bottom: 16px;
-        }
-        label {
-            display: block;
-            font-weight: 600;
-            margin-bottom: 6px;
+
+        .scenario-title {
+            font-weight: 700;
             font-size: 14px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 4px;
         }
-        input {
-            width: 100%;
-            padding: 8px 12px;
-            background: var(--bg);
+
+        .sc-brute { color: var(--accent-amber); }
+        .sc-opt { color: var(--accent-green); }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        .stat-val { font-weight: 600; font-family: monospace; }
+
+        /* Active Workflow Map */
+        .workflow-map {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            background-color: var(--terminal-bg);
             border: 1px solid var(--border);
             border-radius: 6px;
-            color: var(--text);
-            box-sizing: border-box;
-            font-size: 14px;
+            position: relative;
         }
-        input:focus {
-            border-color: var(--accent);
-            outline: none;
-        }
-        button {
-            width: 100%;
+
+        .node {
+            border: 1px solid var(--border);
+            background-color: var(--surface);
             padding: 12px;
-            background: var(--savings);
-            color: white;
-            border: none;
             border-radius: 6px;
-            font-weight: 600;
-            cursor: pointer;
-            font-size: 14px;
-            margin-top: 10px;
+            width: 125px;
+            text-align: center;
+            z-index: 2;
+            transition: all 0.3s;
         }
-        button:hover { opacity: 0.9; }
-        .metric {
-            margin-bottom: 20px;
+
+        .node-title { font-weight: 600; font-size: 11px; text-transform: uppercase; margin-bottom: 4px; }
+        .node-desc { font-size: 10px; color: var(--text-muted); }
+
+        .node-active { border-color: var(--accent-blue); box-shadow: 0 0 10px rgba(56, 189, 248, 0.3); }
+        .node-looping { border-color: var(--accent-red); box-shadow: 0 0 10px rgba(248, 113, 113, 0.4); }
+
+        .connector-line {
+            height: 2px;
+            background-color: var(--border);
+            flex-grow: 1;
+            margin: 0 5px;
+            position: relative;
         }
-        .metric-label { font-size: 12px; color: #8b949e; text-transform: uppercase; }
-        .metric-value { font-size: 28px; font-weight: bold; margin-top: 4px; }
-        .highlight { color: var(--accent); }
-        .success { color: #56d364; }
+
+        /* Realtime Console Engine */
+        .terminal-box {
+            background-color: var(--terminal-bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+            padding: 15px;
+            height: 180px;
+            overflow-y: auto;
+            color: #a7b5ca;
+            font-size: 12px;
+        }
+
+        .term-ln { margin-bottom: 4px; }
+        .t-sys { color: #565f89; }
+        .t-warn { color: var(--accent-amber); }
+        .t-crit { color: var(--accent-red); }
+        .t-success { color: var(--accent-green); }
+
     </style>
 </head>
 <body>
 
-<div class="container">
-    <h1>AI Token Bound: Economic Throughput Simulator</h1>
-    <div class="subtitle">A Value Architecture framework for modeling enterprise LLM risk boundaries.</div>
-    
-    <div class="grid">
-        <!-- Input Panel -->
-        <div class="panel">
-            <div class="form-group">
-                <label>Monthly Ticket Volume</label>
+<header>
+    <h1>AI Token Bound // Multi-Agent Telemetry Framework</h1>
+    <div class="subtitle">Modeling Nassim Taleb's Non-Linear Asymmetric Fragility & Loop Realities within Orchestrated Systems.</div>
+</header>
+
+<div class="dashboard-grid">
+    <div class="panel">
+        <div class="panel-header">Systemic Constraints Boundary</div>
+        <div class="panel-body">
+            <div class="control-group">
+                <label>Monthly Operational Load</label>
+                <div class="label-desc">Total raw incident payloads introduced to the edge.</div>
                 <input type="number" id="volume" value="50000">
             </div>
-            <div class="form-group">
-                <label>Avg Input Tokens per Ticket</label>
-                <input type="number" id="inputTokens" value="2000">
+
+            <div class="control-group">
+                <label>Ambiguity Rate (Loop Likelihood)</label>
+                <div class="label-desc">Probability that a ticket sits in the grey zone, triggering retries.</div>
+                <div class="range-container">
+                    <input type="range" id="ambiguity" min="0" max="60" value="25" oninput="updateRangeLabel('ambiguity', '%')">
+                    <span id="val-ambiguity" class="range-val">25%</span>
+                </div>
             </div>
-            <div class="form-group">
-                <label>Avg Output Tokens per Ticket</label>
-                <input type="number" id="outputTokens" value="400">
+
+            <div class="control-group">
+                <label>Max Allowed Orchestrator Retries</label>
+                <div class="label-desc">The ceiling constraints before hard routing drop-off occurs.</div>
+                <select id="maxRetries">
+                    <option value="2">2 Compounding Cycles</option>
+                    <option value="4" selected>4 Compounding Cycles</option>
+                    <option value="8">8 Compounding Cycles</option>
+                </select>
             </div>
-            <div class="form-group">
-                <label>Primary Model Input Cost ($/M)</label>
-                <input type="number" id="primaryIn" value="15.00" step="0.01">
+
+            <div class="control-group">
+                <label>Frontier Model Target Cost ($/M)</label>
+                <div class="label-desc">Blended baseline calculation matrix input value.</div>
+                <input type="number" id="frontierCost" value="45.00" step="0.01">
             </div>
-            <div class="form-group">
-                <label>Primary Model Output Cost ($/M)</label>
-                <input type="number" id="primaryOut" value="60.00" step="0.01">
+
+            <button class="btn-run" onclick="executeSimulationEngine()">Execute Telemetry Run</button>
+        </div>
+    </div>
+
+    <div class="telemetry-layout">
+        <div class="scenarios-container">
+            <div class="scenario-card">
+                <div class="scenario-title sc-brute">Scenario A: The Linear Illusion (Spreadsheet Budget)</div>
+                <div class="stat-row"><span>Modeled Inbound Payload:</span><span id="a-vol" class="stat-val">0</span></div>
+                <div class="stat-row"><span>Estimated Execution Sweeps:</span><span id="a-sweeps" class="stat-val">0</span></div>
+                <div class="stat-row"><span>Total System Token Overhead:</span><span id="a-tokens" class="stat-val">0</span></div>
+                <div class="stat-row" style="margin-top:12px; font-weight:700; font-size:15px;">
+                    <span>Calculated Run Cost:</span><span id="a-cost" style="color:var(--accent-amber);"> $0.00</span>
+                </div>
             </div>
-            <button onclick="calculateEconomics()">Run Simulation</button>
+
+            <div class="scenario-card">
+                <div class="scenario-title sc-opt">Scenario B: Realworld Agentic Breakout Volatility</div>
+                <div class="stat-row"><span>Loop Escape Leakage:</span><span id="b-leak" class="stat-val">0</span></div>
+                <div class="stat-row"><span>Actual Compounded Sweeps:</span><span id="b-sweeps" class="stat-val">0</span></div>
+                <div class="stat-row"><span>Compounded Toxic Tokens:</span><span id="b-tokens" class="stat-val">0</span></div>
+                <div class="stat-row" style="margin-top:12px; font-weight:700; font-size:15px;">
+                    <span>True Operational Exposure:</span><span id="b-cost" style="color:var(--accent-red);">$0.00</span>
+                </div>
+            </div>
         </div>
 
-        <!-- Output Panel -->
-        <div class="panel" style="display: flex; flex-direction: column; justify-content: center;">
-            <div class="metric">
-                <div class="metric-label">Baseline Unoptimized Cost</div>
-                <div class="metric-value" id="outBaseline">$0.00</div>
+        <div class="panel">
+            <div class="panel-header">Active Execution Topography Matrix</div>
+            <div class="workflow-map">
+                <div class="node" id="n1"><div class="node-title">Agent 1</div><div class="node-desc">NL Ingestion & Extraction</div></div>
+                <div class="connector-line"></div>
+                <div class="node" id="n2"><div class="node-title">Agent 2</div><div class="node-desc">Triage & Routing Taxonomy</div></div>
+                <div class="connector-line"></div>
+                <div class="node" id="n3"><div class="node-title">Agent 3</div><div class="node-desc">Resolution & KB Application</div></div>
+                <div class="panel-header" id="n4" style="position:absolute; bottom:-15px; left:calc(50% - 85px); width:170px; border:1px solid var(--border); border-radius:4px; text-align:center; background:var(--bg);">
+                    Agent 4: Orchestrator Loop
+                </div>
             </div>
-            <div class="metric">
-                <div class="metric-label">Optimized Architecture Cost</div>
-                <div class="metric-value highlight" id="outOptimized">$0.00</div>
-            </div>
-            <div class="metric" style="margin-bottom: 0;">
-                <div class="metric-label">Financial Runaway Prevented</div>
-                <div class="metric-value success" id="outSavings">$0.00</div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header">Realtime Execution Stream Console Trace</div>
+            <div class="terminal-box" id="consoleLog">
+                <div class="term-ln t-sys">[SYSTEM] Infrastructure initialized. Awaiting parameter telemetry submission...</div>
             </div>
         </div>
     </div>
 </div>
 
 <script>
-function calculateEconomics() {
-    const volume = parseFloat(document.getElementById('volume').value);
-    const avgInputTokens = parseFloat(document.getElementById('inputTokens').value);
-    const avgOutputTokens = parseFloat(document.getElementById('outputTokens').value);
-    const primaryCostIn = parseFloat(document.getElementById('primaryIn').value);
-    const primaryCostOut = parseFloat(document.getElementById('primaryOut').value);
-
-    // Hardcoded architectural constraints for Step 1 refinement
-    const routingEfficiency = 0.75;
-    const secondaryCostIn = 0.25;
-    const secondaryCostOut = 1.25;
-    const cacheHitRate = 0.60;
-
-    // Baseline calculation
-    const totalInTokens = volume * avgInputTokens;
-    const totalOutTokens = volume * avgOutputTokens;
-    const baselineIn = (totalInTokens / 1000000) * primaryCostIn;
-    const baselineOut = (totalOutTokens / 1000000) * primaryCostOut;
-    const totalBaseline = baselineIn + baselineOut;
-
-    // Optimized calculations
-    const secondaryVolume = volume * routingEfficiency;
-    const primaryVolume = volume * (1 - routingEfficiency);
-
-    const cachedInTokens = (primaryVolume * avgInputTokens) * cacheHitRate;
-    const standardInTokens = (primaryVolume * avgInputTokens) * (1 - cacheHitRate);
-
-    const optPrimaryIn = ((standardInTokens / 1000000) * primaryCostIn) + 
-                         ((cachedInTokens / 1000000) * (primaryCostIn * 0.50));
-    const optPrimaryOut = ((primaryVolume * avgOutputTokens) / 1000000) * primaryCostOut;
-
-    const optSecondaryIn = ((secondaryVolume * avgInputTokens) / 1000000) * secondaryCostIn;
-    const optSecondaryOut = ((secondaryVolume * avgOutputTokens) / 1000000) * secondaryCostOut;
-
-    const totalOptimized = optPrimaryIn + optPrimaryOut + optSecondaryIn + optSecondaryOut;
-    const savings = totalBaseline - totalOptimized;
-
-    // Render results to screen
-    document.getElementById('outBaseline').innerText = '$' + totalBaseline.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
-    document.getElementById('outOptimized').innerText = '$' + totalOptimized.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
-    document.getElementById('outSavings').innerText = '$' + savings.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+function updateRangeLabel(id, suffix) {
+    document.getElementById('val-' + id).innerText = document.getElementById(id).value + suffix;
 }
 
-// Initial Run on load
-calculateEconomics();
+function logger(msg, type='sys') {
+    const box = document.getElementById('consoleLog');
+    const cssClass = type === 'warn' ? 't-warn' : type === 'crit' ? 't-crit' : type === 'success' ? 't-success' : 't-sys';
+    box.innerHTML += `<div class="term-ln ${cssClass}">[${type.toUpperCase()}] ${msg}</div>`;
+    box.scrollTop = box.scrollHeight;
+}
+
+function executeSimulationEngine() {
+    const volume = parseInt(document.getElementById('volume').value);
+    const ambiguity = parseInt(document.getElementById('ambiguity').value) / 100;
+    const maxRetries = parseInt(document.getElementById('maxRetries').value);
+    const costPerM = parseFloat(document.getElementById('frontierCost').value);
+
+    document.getElementById('consoleLog').innerHTML = '';
+    logger("Initializing scenario cross-compilation pipeline...", "sys");
+
+    // Scenario A Logic: The Linear Myth
+    const aSweeps = volume;
+    const tokensPerSweep = 2400; 
+    const totalTokensA = aSweeps * tokensPerSweep;
+    const totalCostA = (totalTokensA / 1000000) * costPerM;
+
+    document.getElementById('a-vol').innerText = volume.toLocaleString();
+    document.getElementById('a-sweeps').innerText = aSweeps.toLocaleString();
+    document.getElementById('a-tokens').innerText = totalTokensA.toLocaleString();
+    document.getElementById('a-cost').innerText = '$' + totalCostA.toLocaleString(undefined, {minimumFractionDigits: 2});
+
+    // Scenario B Logic: Agentic Asymmetry Execution Simulation
+    let totalSweepsB = 0;
+    let totalTokensB = 0;
+    let breakoutEvents = 0;
+
+    for(let i=0; i<volume; i++) {
+        totalSweepsB += 1; // Initial attempt across pipeline nodes
+        totalTokensB += tokensPerSweep;
+
+        // Roll dice for structural ambiguity loop trap triggers
+        if(Math.random() < ambiguity) {
+            breakoutEvents++;
+            // Compounding loop penalty logic
+            let retries = Math.floor(Math.random() * maxRetries) + 1;
+            totalSweepsB += retries;
+            // Loops are state-heavy, compounding the payload context windows dynamically
+            for(let r=1; r<=retries; r++) {
+                totalTokensB += (tokensPerSweep * (1 + (r * 0.4))); 
+            }
+        }
+    }
+
+    const totalCostB = (totalTokensB / 1000000) * costPerM;
+
+    document.getElementById('b-leak').innerText = breakoutEvents.toLocaleString() + ` (${Math.round((breakoutEvents/volume)*100)}%)`;
+    document.getElementById('b-sweeps').innerText = totalSweepsB.toLocaleString();
+    document.getElementById('b-tokens').innerText = Math.round(totalTokensB).toLocaleString();
+    document.getElementById('b-cost').innerText = '$' + totalCostB.toLocaleString(undefined, {minimumFractionDigits: 2});
+
+    // Animate Topography State Transitions based on system thresholds
+    const n1 = document.getElementById('n1');
+    const n2 = document.getElementById('n2');
+    const n3 = document.getElementById('n3');
+
+    n1.className = 'node'; n2.className = 'node'; n3.className = 'node';
+
+    setTimeout(() => {
+        n1.classList.add('node-active');
+        logger(`Parsing baseline incident stream profiles...`, 'sys');
+    }, 150);
+
+    setTimeout(() => {
+        n2.classList.add('node-active');
+        if(ambiguity > 0.2) {
+            n1.classList.add('node-looping');
+            n2.classList.add('node-looping');
+            logger(`WARNING: High ambiguity threshold detected. Cascading retry loops triggered inside Agent 1/2 nexus.`, 'warn');
+        }
+    }, 450);
+
+    setTimeout(() => {
+        n3.classList.add('node-active');
+        const breakoutDelta = totalCostB - totalCostA;
+        logger(`Telemetry Run complete. Unmodeled Volatility Exposure Premium: +$${breakoutDelta.toLocaleString(undefined, {maximumFractionDigits:2})}`, 'crit');
+        logger(`Value Architecture intervention required to anchor constraints.`, 'success');
+    }, 850);
+}
+
+// Instantiate on startup
+executeSimulationEngine();
 </script>
 </body>
 </html>
